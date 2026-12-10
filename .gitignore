@@ -21,6 +21,12 @@ hardware/一期采购照片/
 hardware/到货/
 hardware/一期实物对照.pdf
 
+# ---- 只留在本地、不对外公开的记录 ----
+接手指南.md
+docs/02-issues.md
+docs/03-decisions.md
+docs/04-interview.md
+
 # ---- 系统 ----
 Thumbs.db
 desktop.ini
