@@ -32,6 +32,7 @@ from ultralytics import YOLO
 import tl_lib
 import zebra_lib
 import decision_lib
+import serial_link
 from track_lib import LightTracker
 from demo09_ttc import TTCEstimator, COCO_IDS, SAT_RATIO
 
@@ -42,6 +43,10 @@ MODEL_PATH = os.path.join(ROOT, "code", "yolov8n.pt")
 SOURCE = 0
 INFER_SIZE = 416          # 416 比 640 快一倍多，行人检测够用
 YOLO_CONF = 0.35
+
+# 要不要把动作真的发到 Nano。
+# 没插板子、或板子正被 Arduino 串口监视器占着时，会自动退化成"只打印"，不会报错。
+USE_UART = True
 
 ACTION_BGR = {
     "BRAKE": (0, 0, 255),     # 红
@@ -229,6 +234,7 @@ def main():
     arb = decision_lib.Arbiter()
     vote = Vote()
     near = NearLatch()
+    link = serial_link.UartLink(enabled=USE_UART)
 
     print("=" * 64)
     print("说明：BRAKE/STOP/SLOW/HOLD/GO 是车的动作；SAFE/WARN 是感知状态。")
@@ -358,6 +364,7 @@ def main():
             print("[动作] %-5s ← %s  | TTC=%s 灯=%s 斑马线=%s 目标=%s"
                   % (action, " + ".join(r["why"]), ttc_txt, light or "-",
                      "Y" if zebra else "n", target["name"] if target else "-"))
+            link.send(action)
             print("       TX> CMD " + action)
             last_action = action
 
@@ -365,11 +372,13 @@ def main():
         if key in (27, ord("q")):
             break
 
+    link.close()
     release()
     cv2.destroyAllWindows()
 
     total = max(n_frame, 1)
     print()
+    print(link.summary())
     print("总帧数 %d" % n_frame)
     for a in ("BRAKE", "STOP", "SLOW", "HOLD", "GO"):
         if a in counter:
