@@ -1,4 +1,4 @@
-# SmartCar-AEB
+﻿# SmartCar-AEB
 
 一个装在小车上的自动紧急刹车（AEB）系统，缩微版。
 
@@ -62,7 +62,7 @@
 需要 Python 3.10+、ultralytics、opencv-python。
 
 ```
-pip install ultralytics opencv-python
+pip install ultralytics opencv-python pyserial
 python code\demo12_fusion.py
 ```
 
