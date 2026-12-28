@@ -243,6 +243,8 @@ def main():
 
     n_frame = 0
     last_action = None
+    last_sent = None
+    last_tx_time = 0.0
     counter = {}
     t_start = time.time()
 
@@ -356,7 +358,7 @@ def main():
 
         cv2.imshow("SmartCar-AEB v4  fusion", view)
 
-        # 动作变化时打一行（接串口时就是这一行发给 Arduino）
+        # 动作变化时打一行日志
         if action != last_action:
             ttc_txt = ("%.2fs" % ttc) if ttc is not None else "-"
             if ttc_raw is not None and ttc is not None and abs(ttc - ttc_raw) > 0.05:
@@ -364,9 +366,18 @@ def main():
             print("[动作] %-5s ← %s  | TTC=%s 灯=%s 斑马线=%s 目标=%s"
                   % (action, " + ".join(r["why"]), ttc_txt, light or "-",
                      "Y" if zebra else "n", target["name"] if target else "-"))
-            link.send(action)
-            print("       TX> CMD " + action)
             last_action = action
+
+        # 串口：动作变了立刻发；没变也每 0.2 秒重发一次（心跳）
+        # Arduino 那边有 800ms 看门狗，收不到就自动停车——
+        # 所以必须持续发，不能只在动作变化时发一次。
+        now_tx = time.time()
+        if action != last_sent or (now_tx - last_tx_time) >= 0.2:
+            link.send(action)
+            if action != last_sent:
+                print("       TX> CMD " + action)
+            last_sent = action
+            last_tx_time = now_tx
 
         key = cv2.waitKey(1) & 0xFF
         if key in (27, ord("q")):
